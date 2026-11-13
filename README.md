@@ -1,81 +1,116 @@
 
 # Linux Server Health Monitoring & Incident Analyzer
 
-A Python and Bash-based tool to monitor Linux system resources, analyze application logs, detect incidents, and generate structured JSON reports.
+A Python-based Linux server monitoring and incident analysis project that collects system health metrics, analyzes application logs, identifies potential incidents, and presents monitoring information through a web dashboard.
+
+## Live Dashboard
+
+**Dashboard:** http://32.236.187.67:8000
+
+The dashboard is publicly accessible and refreshes automatically every 15 seconds.
 
 ## Features
 
-- Monitor CPU, memory, and disk utilization.
-- Identify top processes by memory usage.
-- Analyze application logs using regular expressions.
-- Classify incidents into CRITICAL, HIGH, and MEDIUM severity levels.
-- Generate timestamped JSON health reports.
-- Run Linux diagnostics using Bash commands.
+- CPU utilization monitoring
+- Memory utilization monitoring
+- Root disk usage monitoring
+- Linux server hostname and uptime
+- Application log analysis
+- Automatic incident classification
+- HIGH and MEDIUM severity detection
+- JSON health report generation
+- Bash-based Linux diagnostics
+- Web-based monitoring dashboard
 
-## Tech Stack
+## Technology Stack
 
 - Python
-- Bash / Shell Scripting
-- Linux (Ubuntu)
+- Flask
 - psutil
-- Regular Expressions
-- JSON
+- Bash and Linux
+- Gunicorn
+- AWS EC2 (Ubuntu)
+- systemd
+- Git and GitHub
 
 ## Project Structure
 
 ```text
-linux_server_incident_analyzer/
+linux-server-incident-analyzer/
+│
+├── app.py
 ├── monitor.py
 ├── health_check.sh
 ├── sample_app.log
 ├── requirements.txt
 ├── README.md
-└── reports/
+└── .gitignore
 ```
 
-## Setup and Execution
+## Run Locally
+
+Clone the repository:
+
+```bash
+git clone https://github.com/SwaraMansi/linux-server-incident-analyzer.git
+cd linux-server-incident-analyzer
+```
+
+Create and activate a virtual environment:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-chmod +x health_check.sh
 ```
 
-Run system diagnostics:
+Install dependencies:
 
 ```bash
-./health_check.sh
+pip install -r requirements.txt
 ```
 
-Run the monitoring tool:
+Start the monitoring script:
 
 ```bash
 python3 monitor.py --log sample_app.log
 ```
 
-## Custom Threshold Testing
+Start the dashboard:
 
 ```bash
-python3 monitor.py --cpu-threshold 0 --memory-threshold 0 --disk-threshold 0 --log sample_app.log
+python3 app.py
 ```
 
-This command simulates threshold breaches for testing incident detection.
+Open http://127.0.0.1:8000 in your browser.
 
-## Output
+## AWS Deployment
 
-The tool generates timestamped JSON reports containing:
+The application is deployed on an AWS EC2 Ubuntu instance.
 
-- System resource metrics
-- Threshold validation results
-- Top memory-consuming processes
-- Log findings and severity
-- Suggested next steps
+- Gunicorn runs the Flask application.
+- systemd manages the application service.
+- The dashboard is accessible through the EC2 public IP.
 
-## Learning Outcomes
+## Incident Detection
 
-- Linux system diagnostics
-- Python-based system monitoring
-- Log analysis and troubleshooting
-- Incident classification
-- Shell scripting and automation
+The application analyzes log messages and classifies detected incidents:
+
+- HIGH: Errors, critical events, failures and exceptions.
+- MEDIUM: Warnings and deprecated messages.
+
+The dashboard currently analyzes the included sample application log.
+
+## Future Improvements
+
+- Email and alert notifications
+- Historical metric visualization
+- Configurable alert thresholds
+- Secure HTTPS deployment
+- Real-time log streaming
+
+## Author
+
+Swara Mansi Sinha
+
+GitHub: https://github.com/SwaraMansi
+```

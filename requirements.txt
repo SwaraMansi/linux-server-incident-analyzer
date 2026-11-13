@@ -1,1 +1,4 @@
 psutil>=5.9,<8
+Flask>=3.0,<4
+gunicorn>=22.0,<28
+python-dotenv>=1.0,<2
