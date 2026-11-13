@@ -1,0 +1,5 @@
+2026-11-13T08:01:00Z INFO application started
+2026-11-13T08:02:10Z WARNING retrying connection to cache
+2026-11-13T08:03:15Z ERROR database connection timed out
+2026-11-13T08:04:00Z INFO retry succeeded
+2026-11-13T08:05:21Z ERROR request failed with status 500
