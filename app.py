@@ -8,6 +8,10 @@ from flask import Flask, render_template_string
 
 app = Flask(__name__)
 
+from distributed_monitoring import monitoring_bp
+
+app.register_blueprint(monitoring_bp)
+
 LOG_FILE = "sample_app.log"
 
 # Dashboard interface
@@ -267,7 +271,8 @@ def analyze_logs():
 def dashboard():
     cpu = psutil.cpu_percent(interval=0.5)
     memory = psutil.virtual_memory().percent
-    disk = psutil.disk_usage("/").percent
+    disk_path = os.getenv("SystemDrive", "C:") + "\\" if os.name == "nt" else "/"
+    disk = psutil.disk_usage(disk_path).percent
 
     incidents = analyze_logs()
 

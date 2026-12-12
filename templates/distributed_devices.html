@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Distributed Device Monitoring</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0f172a; --panel:#1e293b; --border:#334155; --muted:#94a3b8; --text:#e2e8f0; --blue:#38bdf8; --green:#22c55e; --red:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:15px Arial,sans-serif; }
+    header { padding:24px 5%; background:var(--panel); border-bottom:1px solid var(--border); }
+    header h1 { margin:0 0 8px; font-size:25px; }
+    header p { margin:0; color:var(--muted); }
+    main { max-width:1200px; margin:auto; padding:28px 20px; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:20px; }
+    select, button { background:var(--panel); color:var(--text); border:1px solid var(--border); padding:11px 14px; border-radius:8px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:16px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:20px; }
+    .label { color:var(--muted); font-size:13px; }
+    .value { font-size:30px; font-weight:700; margin:12px 0; }
+    .bar { height:8px; border-radius:8px; background:var(--border); overflow:hidden; }
+    .fill { height:100%; background:var(--blue); width:0; }
+    .status { display:inline-block; border-radius:20px; padding:5px 10px; font-size:12px; font-weight:bold; }
+    .online { background:#14532d; color:#bbf7d0; }
+    .offline { background:#7f1d1d; color:#fecaca; }
+    .muted { color:var(--muted); }
+    table { width:100%; border-collapse:collapse; margin-top:12px; }
+    th,td { text-align:left; padding:10px; border-bottom:1px solid var(--border); font-size:13px; }
+    .notice { background:var(--panel); padding:14px; border-radius:9px; color:var(--muted); margin-top:18px; }
+    .device-list { overflow-x:auto; }
+    @media(max-width:600px) { .value{font-size:25px} th,td{padding:7px;font-size:12px} }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Distributed Device Monitoring</h1>
+  <p>Monitor Windows and Linux devices reporting to your central server.</p>
+</header>
+<main>
+  <section class="card device-list">
+    <h2>Connected devices</h2>
+    <table>
+      <thead><tr><th>Device</th><th>Status</th><th>CPU</th><th>Memory</th><th>Disk</th><th>Uptime</th><th>Last seen</th></tr></thead>
+      <tbody id="deviceRows"><tr><td colspan="7">Loading devices...</td></tr></tbody>
+    </table>
+  </section>
+
+  <div class="toolbar">
+    <div>
+      <label for="deviceSelect">Select device&nbsp;</label>
+      <select id="deviceSelect"><option value="">Loading devices...</option></select>
+    </div>
+    <div class="muted" id="updated">Waiting for metrics...</div>
+  </div>
+
+  <div id="deviceInfo" class="card" style="margin-bottom:16px">Waiting for an agent to send metrics.</div>
+
+  <div class="grid">
+    <div class="card"><div class="label">CPU utilization</div><div class="value" id="cpu">—</div><div class="bar"><div class="fill" id="cpuBar"></div></div></div>
+    <div class="card"><div class="label">Memory utilization</div><div class="value" id="memory">—</div><div class="bar"><div class="fill" id="memoryBar"></div></div></div>
+    <div class="card"><div class="label">Disk utilization</div><div class="value" id="disk">—</div><div class="bar"><div class="fill" id="diskBar"></div></div></div>
+    <div class="card"><div class="label">Uptime</div><div class="value" id="uptime">—</div></div>
+  </div>
+
+  <section class="card" style="margin-top:18px">
+    <h2>Top processes by memory</h2>
+    <div class="muted">Process names and resource percentages only. Command lines and usernames are not collected.</div>
+    <table>
+      <thead><tr><th>Process</th><th>PID</th><th>Memory</th></tr></thead>
+      <tbody id="processRows"><tr><td colspan="3">No device selected.</td></tr></tbody>
+    </table>
+  </section>
+  <div class="notice">Device status is based on the last heartbeat. Agents send metrics every 5 seconds; a device is marked offline after 20 seconds without an update. This page refreshes data every 5 seconds.</div>
+</main>
+<script>
+const select = document.getElementById("deviceSelect");
+let devices = [];
+
+function setMetric(name, value) {
+  document.getElementById(name).textContent = Number(value).toFixed(1) + "%";
+  document.getElementById(name + "Bar").style.width = Math.max(0, Math.min(100, Number(value))) + "%";
+}
+function renderDevice(d) {
+  if (!d) {
+    document.getElementById("deviceInfo").textContent = "No devices have reported yet. Start an agent on a Windows or Linux computer.";
+    ["cpu","memory","disk"].forEach(k => document.getElementById(k).textContent = "—");
+    document.getElementById("uptime").textContent = "—";
+    ["cpuBar","memoryBar","diskBar"].forEach(k => document.getElementById(k).style.width = "0");
+    document.getElementById("processRows").innerHTML = '<tr><td colspan="3">No process data.</td></tr>';
+    return;
+  }
+  const status = d.online ? '<span class="status online">ONLINE</span>' : '<span class="status offline">OFFLINE</span>';
+  document.getElementById("deviceInfo").innerHTML =
+    `<strong>${escapeHtml(d.hostname)}</strong> &nbsp; ${status}<br><span class="muted">${escapeHtml(d.os_name)} ${escapeHtml(d.os_version || "")} · Disk: ${escapeHtml(d.disk_path || "default")} · Last heartbeat ${d.seconds_since_seen}s ago</span>`;
+  setMetric("cpu", d.cpu_percent);
+  setMetric("memory", d.memory_percent);
+  setMetric("disk", d.disk_percent);
+  document.getElementById("uptime").textContent = formatUptime(d.uptime_seconds);
+  const rows = (d.top_processes || []).map(p =>
+    `<tr><td>${escapeHtml(p.name)}</td><td>${Number(p.pid) || 0}</td><td>${Number(p.memory_percent).toFixed(2)}%</td></tr>`
+  ).join("");
+  document.getElementById("processRows").innerHTML = rows || '<tr><td colspan="3">No process information.</td></tr>';
+}
+function formatUptime(value) {
+  const total = Math.max(0, Math.floor(Number(value) || 0));
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  return `${days}d ${hours}h ${minutes}m`;
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+async function refresh() {
+  try {
+    const response = await fetch("/api/devices", {cache:"no-store"});
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    devices = await response.json();
+    document.getElementById("deviceRows").innerHTML = devices.length
+      ? devices.map(d => `<tr><td>${escapeHtml(d.hostname)}<br><span class="muted">${escapeHtml(d.os_name)}</span></td><td><span class="status ${d.online ? "online" : "offline"}">${d.online ? "ONLINE" : "OFFLINE"}</span></td><td>${Number(d.cpu_percent).toFixed(1)}%</td><td>${Number(d.memory_percent).toFixed(1)}%</td><td>${Number(d.disk_percent).toFixed(1)}%</td><td>${formatUptime(d.uptime_seconds)}</td><td>${d.seconds_since_seen}s ago</td></tr>`).join("")
+      : '<tr><td colspan="7">No devices have reported yet.</td></tr>';
+    const previous = select.value;
+    select.innerHTML = "";
+    devices.forEach(d => {
+      const option = document.createElement("option");
+      option.value = d.device_id;
+      option.textContent = `${d.hostname} (${d.os_name})${d.online ? "" : " — offline"}`;
+      select.appendChild(option);
+    });
+    if (devices.length === 0) {
+      select.innerHTML = '<option value="">No devices registered</option>';
+      renderDevice(null);
+    } else {
+      select.value = devices.some(d => d.device_id === previous) ? previous : devices[0].device_id;
+      renderDevice(devices.find(d => d.device_id === select.value));
+    }
+    document.getElementById("updated").textContent = "Dashboard updated: " + new Date().toLocaleTimeString();
+  } catch (error) {
+    document.getElementById("updated").textContent = "Could not load metrics: " + error.message;
+  }
+}
+select.addEventListener("change", () => renderDevice(devices.find(d => d.device_id === select.value)));
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
