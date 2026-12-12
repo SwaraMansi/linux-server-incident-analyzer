@@ -98,8 +98,6 @@ The application analyzes log messages and classifies detected incidents:
 - HIGH: Errors, critical events, failures and exceptions.
 - MEDIUM: Warnings and deprecated messages.
 
-The dashboard currently analyzes the included sample application log.
-
 ## Future Improvements
 
 - Email and alert notifications
