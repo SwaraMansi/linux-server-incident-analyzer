@@ -119,39 +119,6 @@ python3 device_agent.py
 
 The agent sends its first report immediately and then every five seconds. Keep its `.env` private. It gives each installation a persistent device ID under `~/.linux_server_monitor_device_id`, so restarting the agent does not create a duplicate device.
 
-## Local and private-network testing
-
-For a same-machine test, set `MONITORING_SERVER_URL=http://127.0.0.1:8000`. The agent also allows plain HTTP for an RFC1918 private address, but only when this opt-in is set explicitly:
-
-```env
-MONITORING_SERVER_URL=http://192.168.1.50:8000
-ALLOW_INSECURE_LAN_HTTP=1
-```
-
-Plain HTTP exposes the bearer token to anyone who can inspect the network traffic. Use HTTPS for any real or remote deployment. Public HTTP URLs are always rejected.
-
-If you use the Flask server on a private network, make sure port 8000 is reachable through the machine's firewall and that only trusted devices can access it. Do not expose the Flask development server directly to the internet.
-
-## Incident reports
-
-For a one-off log and health check, run:
-
-```bash
-python monitor.py --log sample_app.log
-```
-
-Repeat `--log` to inspect multiple files. The command writes a timestamped JSON report to `reports/` and applies the default thresholds of 85% CPU, 85% memory, and 90% disk usage:
-
-```bash
-python monitor.py --log sample_app.log --cpu-threshold 80 --memory-threshold 80 --disk-threshold 90
-```
-
-The lighter shell diagnostic is available on Linux:
-
-```bash
-bash health_check.sh
-```
-
 ## Routes
 
 | Route | Purpose | Authentication |
